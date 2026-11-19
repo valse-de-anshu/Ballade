@@ -30,8 +30,8 @@ Slider {
     property var configuration: StyledSlider.Configuration.S
 
     property bool circleHandle: (configuration === StyledSlider.Configuration.Wavy)
-    property real circleHandleSize: 14
-    property real circleHandlePressedSize: 16
+    property real circleHandleSize: 15
+    property real circleHandlePressedSize: 17
 
     property real handleDefaultWidth: circleHandle ? circleHandleSize : 4
     property real handlePressedWidth: circleHandle ? circleHandlePressedSize : 2
@@ -64,6 +64,7 @@ Slider {
     rightPadding: circleHandle ? (handleWidth / 2) : handleMargins
     property real effectiveDraggingWidth: width - leftPadding - rightPadding
 
+    implicitHeight: isWavy ? 22 : Math.max(trackWidth, handleHeight)
     Layout.fillWidth: true
     from: 0
     to: 1
@@ -104,7 +105,7 @@ Slider {
         anchors.verticalCenter: parent.verticalCenter
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.width
-        implicitHeight: trackWidth
+        implicitHeight: root.isWavy ? 22 : trackWidth
         property var normalized: root.dividerValues.map(v => (v - root.from) / (root.to - root.from))
         property var filtered: normalized.filter(v => Math.abs(v - root.visualPosition) * effectiveDraggingWidth > handleMargins + handleWidth / 2 - dividerMargins)
         property var leftValues: [0, ...filtered.filter(v => v < root.visualPosition), root.visualPosition]
@@ -133,22 +134,21 @@ Slider {
                     if (width <= 2) return;
 
                     var centerY = height / 2;
-                    var amplitude = 2.8;
-                    var wavelength = 28.0;
+                    var amplitude = 4.2;
+                    var wavelength = 24.0;
 
                     ctx.strokeStyle = root.highlightColor;
-                    ctx.lineWidth = 3.2;
+                    ctx.lineWidth = 5.0;
                     ctx.lineCap = "round";
                     ctx.lineJoin = "round";
                     ctx.beginPath();
 
                     ctx.moveTo(0, centerY);
                     for (var px = 0; px <= width; px += 1.5) {
-                        var taper = 1.0;
+                        var taperStart = px < 12 ? (px / 12.0) : 1.0;
                         var distFromEnd = width - px;
-                        if (distFromEnd < 12) {
-                            taper = Math.max(0, distFromEnd / 12.0);
-                        }
+                        var taperEnd = distFromEnd < 14 ? Math.max(0, distFromEnd / 14.0) : 1.0;
+                        var taper = taperStart * taperEnd;
                         var py = centerY + amplitude * taper * Math.sin((px / wavelength) * 2 * Math.PI + currentPhase);
                         ctx.lineTo(px, py);
                     }
@@ -185,7 +185,7 @@ Slider {
                 property real rightMargin: index < background.leftWidths.length - 1 ? root.dividerMargins : root.handleMargins
                 x: background.leftValues[index] * root.effectiveDraggingWidth + leftMargin + (index > 0 ? leftPadding : 0)
                 width: background.leftWidths[index] * root.effectiveDraggingWidth - leftMargin - rightMargin - (index === background.leftWidths.length - 1 ? handleWidth / 2 : 0) + (index === 0 ? leftPadding : 0)
-                height: root.isWavy ? 18 : root.trackWidth
+                height: root.isWavy ? 22 : root.trackWidth
                 active: true
                 sourceComponent: root.isWavy ? wavyLeftCanvasComp : standardLeftRectComp
             }
@@ -202,7 +202,7 @@ Slider {
                 property real rightMargin: index < background.rightWidths.length - 1 ? root.dividerMargins : 0
                 x: background.rightValues[index] * root.effectiveDraggingWidth + leftMargin + (index === 0 ? (root.circleHandle ? 0 : handleWidth / 2) : 0) + leftPadding
                 width: Math.max(0, background.rightWidths[index] * root.effectiveDraggingWidth - leftMargin - rightMargin - (index === 0 ? (root.circleHandle ? 0 : handleWidth / 2) : 0) + (index === background.rightWidths.length - 1 ? rightPadding : 0))
-                height: root.isWavy ? 3.5 : trackWidth
+                height: root.isWavy ? 5.0 : trackWidth
                 color: root.trackColor
                 radius: root.isWavy ? (height / 2) : root.trackRadius
             }
@@ -229,7 +229,7 @@ Slider {
         radius: Appearance.rounding.full
         color: root.handleColor
 
-        border.width: root.circleHandle ? 2 : 0
+        border.width: root.circleHandle ? 1.5 : 0
         border.color: Appearance.colors.colLayer0 || "#ffffff"
 
         opacity: (root.visualPosition <= 0.001 || root.visualPosition >= 0.999) ? 0 : 1

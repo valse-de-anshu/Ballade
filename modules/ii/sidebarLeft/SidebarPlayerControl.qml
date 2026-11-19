@@ -124,7 +124,10 @@ Item {
         // ══════════════════════════════════════════════════════════════
         Item {
             anchors.fill: parent
-            anchors.margins: root.isWide ? 18 : 12
+            anchors.leftMargin: root.isWide ? 28 : 22
+            anchors.rightMargin: root.isWide ? 28 : 22
+            anchors.topMargin: root.isWide ? 20 : 16
+            anchors.bottomMargin: root.isWide ? 20 : 16
 
             Loader {
                 anchors.fill: parent
@@ -280,9 +283,9 @@ Item {
 
                     StyledText {
                         Layout.fillWidth: true
-                        font.pixelSize: 12
-                        font.weight: Font.Normal
-                        color: Qt.rgba(1, 1, 1, 0.50)
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        color: Qt.rgba(1, 1, 1, 0.65)
                         horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight
                         text: root.getDisplayArtist(root.player?.trackTitle, root.player?.trackArtist)
@@ -295,15 +298,16 @@ Item {
                     spacing: 8
 
                     StyledText {
-                        font.pixelSize: 10
-                        color: Qt.rgba(1, 1, 1, 0.40)
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: Qt.rgba(1, 1, 1, 0.60)
                         font.features: { "tnum": 1 }
                         text: StringUtils.friendlyTimeForSeconds(root.player?.position ?? 0)
                     }
 
                     Item {
                         Layout.fillWidth: true
-                        implicitHeight: 18
+                        implicitHeight: 22
 
                         Loader {
                             anchors.fill: parent
@@ -313,8 +317,8 @@ Item {
                                 wavy: true
                                 animateWave: root.player?.isPlaying ?? false
                                 circleHandle: true
-                                circleHandleSize: 12
-                                circleHandlePressedSize: 14
+                                circleHandleSize: 15
+                                circleHandlePressedSize: 17
                                 highlightColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
                                 trackColor: Qt.rgba(255, 255, 255, 0.12)
                                 handleColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
@@ -347,8 +351,9 @@ Item {
                     }
 
                     StyledText {
-                        font.pixelSize: 10
-                        color: Qt.rgba(1, 1, 1, 0.40)
+                        font.pixelSize: 11
+                        font.weight: Font.Medium
+                        color: Qt.rgba(1, 1, 1, 0.60)
                         font.features: { "tnum": 1 }
                         text: StringUtils.friendlyTimeForSeconds(root.player?.length ?? 0)
                     }
@@ -504,331 +509,393 @@ Item {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.topMargin: 12
-            spacing: 8
+            spacing: 12
 
-            // 1. Top Minimal Header: Source + CC + Refresh
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                StyledComboBox {
-                    id: compactPlayerSelector
-                    visible: MprisController.players.length > 1
-                    Layout.fillWidth: true
-                    model: MprisController.players.map(p => {
-                        let name = p.identity ?? p.desktopEntry ?? "Unknown"
-                        if (name === "Mozilla Firefox") return "Zen Browser"
-                        return name
-                    })
-                    currentIndex: Math.max(0, MprisController.players.indexOf(MprisController.activePlayer))
-                    onActivated: (index) => {
-                        if (index >= 0 && index < MprisController.players.length) {
-                            MprisController.setActivePlayer(MprisController.players[index])
-                        }
-                    }
-                }
-
-                RowLayout {
-                    visible: MprisController.players.length <= 1
-                    Layout.fillWidth: true
-                    spacing: 5
-                    MaterialSymbol {
-                        text: "graphic_eq"
-                        iconSize: 13
-                        color: root.blendedColors.colPrimary
-                    }
-                    StyledText {
-                        Layout.fillWidth: true
-                        text: root.player ? (root.player.identity ?? root.player.desktopEntry ?? "Media Player") : "No Active Player"
-                        font.pixelSize: 11
-                        font.weight: Font.Normal
-                        color: Qt.rgba(1, 1, 1, 0.45)
-                        elide: Text.ElideRight
-                    }
-                }
-
-                // Minimal CC Button
-                Rectangle {
-                    implicitWidth: 38; implicitHeight: 20; radius: 10
-                    color: LyricsService.ccMode
-                        ? root.blendedColors.colPrimary
-                        : (compCcMa.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.05))
-                    border.width: 1
-                    border.color: LyricsService.ccMode ? root.blendedColors.colPrimary : Qt.rgba(255, 255, 255, 0.10)
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 2
-                        MaterialSymbol {
-                            text: "closed_caption"
-                            iconSize: 11
-                            fill: LyricsService.ccMode ? 1 : 0
-                            color: LyricsService.ccMode ? root.blendedColors.colOnPrimary : Qt.rgba(1, 1, 1, 0.70)
-                        }
-                        StyledText {
-                            text: "CC"
-                            font.pixelSize: 9
-                            font.weight: Font.Bold
-                            color: LyricsService.ccMode ? root.blendedColors.colOnPrimary : Qt.rgba(1, 1, 1, 0.70)
-                        }
-                    }
-
-                    MouseArea {
-                        id: compCcMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: LyricsService.toggleCC()
-                    }
-                }
-
-                // Refresh Button
-                Rectangle {
-                    implicitWidth: 20; implicitHeight: 20; radius: 10
-                    color: compRefMa.containsMouse ? Qt.rgba(255, 255, 255, 0.10) : "transparent"
-
-                    MaterialSymbol {
-                        anchors.centerIn: parent
-                        text: "refresh"
-                        iconSize: 13
-                        color: Qt.rgba(1, 1, 1, 0.45)
-                    }
-
-                    MouseArea {
-                        id: compRefMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: LyricsService.reloadLyrics()
-                    }
-                }
-            }
-
-            // 2. Compact Cover Art Card with Subtle Glow (Comfortable headroom, not kissing top area)
-            Item {
-                Layout.alignment: Qt.AlignHCenter
-                Layout.topMargin: 12
-                Layout.bottomMargin: 4
-                implicitWidth: Math.min(120, Math.min(root.width * 0.42, root.height * 0.20))
-                implicitHeight: implicitWidth
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: -3
-                    radius: 16
-                    color: ColorUtils.transparentize(root.artDominantColor, 0.70)
-                    opacity: root.displayedArtFilePath ? 0.6 : 0
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 14
-                    color: ColorUtils.transparentize(root.blendedColors.colLayer2, 0.30)
-                    clip: true
-
-                    Image {
-                        anchors.fill: parent
-                        source: root.displayedArtFilePath
-                        fillMode: Image.PreserveAspectCrop
-                        cache: false
-                        antialiasing: true
-                        asynchronous: true
-                        visible: Boolean(root.displayedArtFilePath)
-                    }
-
-                    Item {
-                        anchors.fill: parent
-                        visible: !root.displayedArtFilePath
-
-                        Rectangle {
-                            anchors.fill: parent
-                            color: ColorUtils.transparentize(root.blendedColors.colPrimaryContainer, 0.20)
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: parent.width * 0.72; height: width; radius: width / 2
-                                color: "transparent"
-                                border.width: 1
-                                border.color: ColorUtils.transparentize(root.blendedColors.colOnPrimaryContainer, 0.75)
-                            }
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: parent.width * 0.44; height: width; radius: width / 2
-                                color: "transparent"
-                                border.width: 1
-                                border.color: ColorUtils.transparentize(root.blendedColors.colOnPrimaryContainer, 0.75)
-                            }
-                            Rectangle {
-                                anchors.centerIn: parent
-                                width: 28; height: 28; radius: 14
-                                color: root.blendedColors.colPrimary
-                                MaterialSymbol {
-                                    anchors.centerIn: parent
-                                    text: (root.player?.isPlaying ?? false) ? "equalizer" : "music_note"
-                                    iconSize: 16
-                                    color: root.blendedColors.colOnPrimary
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // 3. Track Title & Artist
+            // ── 1. TOP BOX: SOURCE TOOLS & ALBUM ART IMAGE ──
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: 8
 
-                StyledText {
+                // Top Tools Row: Source Badge/Selector + CC + Refresh
+                RowLayout {
                     Layout.fillWidth: true
-                    font.pixelSize: 14
-                    font.weight: Font.DemiBold
-                    color: "#ffffff"
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: root.getDisplayTitle(root.player?.trackTitle, root.player?.trackArtist)
+                    Layout.leftMargin: 6
+                    Layout.rightMargin: 6
+                    spacing: 8
+
+                    // Player indicator / Selector
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: 22
+
+                        StyledComboBox {
+                            id: compactPlayerSelector
+                            visible: MprisController.players.length > 1
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            model: MprisController.players.map(p => {
+                                let name = p.identity ?? p.desktopEntry ?? "Unknown"
+                                if (name === "Mozilla Firefox") return "Zen Browser"
+                                return name
+                            })
+                            currentIndex: Math.max(0, MprisController.players.indexOf(MprisController.activePlayer))
+                            onActivated: (index) => {
+                                if (index >= 0 && index < MprisController.players.length) {
+                                    MprisController.setActivePlayer(MprisController.players[index])
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            visible: MprisController.players.length <= 1
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 5
+                            MaterialSymbol {
+                                text: "graphic_eq"
+                                iconSize: 13
+                                color: root.blendedColors.colPrimary
+                            }
+                            StyledText {
+                                text: {
+                                    if (!root.player) return "No Active Player"
+                                    let name = root.player.identity ?? root.player.desktopEntry ?? "Media Player"
+                                    if (name === "Mozilla Firefox") return "Zen Browser"
+                                    return name
+                                }
+                                font.pixelSize: 11
+                                font.weight: Font.Medium
+                                color: Qt.rgba(1, 1, 1, 0.50)
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    // CC Capsule Pill
+                    Rectangle {
+                        implicitWidth: 38; implicitHeight: 22; radius: 11
+                        color: LyricsService.ccMode
+                            ? root.blendedColors.colPrimary
+                            : (compCcMa.containsMouse ? Qt.rgba(255, 255, 255, 0.14) : Qt.rgba(255, 255, 255, 0.06))
+                        border.width: 1
+                        border.color: LyricsService.ccMode ? root.blendedColors.colPrimary : Qt.rgba(255, 255, 255, 0.10)
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 2
+                            MaterialSymbol {
+                                text: "closed_caption"
+                                iconSize: 11
+                                fill: LyricsService.ccMode ? 1 : 0
+                                color: LyricsService.ccMode ? root.blendedColors.colOnPrimary : Qt.rgba(1, 1, 1, 0.75)
+                            }
+                            StyledText {
+                                text: "CC"
+                                font.pixelSize: 9
+                                font.weight: Font.Bold
+                                color: LyricsService.ccMode ? root.blendedColors.colOnPrimary : Qt.rgba(1, 1, 1, 0.75)
+                            }
+                        }
+
+                        MouseArea {
+                            id: compCcMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: LyricsService.toggleCC()
+                        }
+                    }
+
+                    // Refresh Button
+                    Rectangle {
+                        implicitWidth: 22; implicitHeight: 22; radius: 11
+                        color: compRefMa.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : "transparent"
+
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: "refresh"
+                            iconSize: 13
+                            color: Qt.rgba(1, 1, 1, 0.50)
+                        }
+
+                        MouseArea {
+                            id: compRefMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: LyricsService.reloadLyrics()
+                        }
+                    }
                 }
 
-                StyledText {
-                    Layout.fillWidth: true
-                    font.pixelSize: 11
-                    font.weight: Font.Normal
-                    color: Qt.rgba(1, 1, 1, 0.50)
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    text: root.getDisplayArtist(root.player?.trackTitle, root.player?.trackArtist)
+                // Album Art Card (The Image in Top Box)
+                Item {
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: 120
+                    implicitHeight: 120
+
+                    // Ambient glow
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -3
+                        radius: 18
+                        color: ColorUtils.transparentize(root.artDominantColor, 0.65)
+                        opacity: root.displayedArtFilePath ? 0.75 : 0
+                    }
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 16
+                        color: ColorUtils.transparentize(root.blendedColors.colLayer1, 0.30)
+                        clip: true
+
+                        Image {
+                            anchors.fill: parent
+                            source: root.displayedArtFilePath
+                            fillMode: Image.PreserveAspectCrop
+                            cache: false
+                            antialiasing: true
+                            asynchronous: true
+                            visible: Boolean(root.displayedArtFilePath)
+                        }
+
+                        // Placeholder Vinyl when no art
+                        Item {
+                            anchors.fill: parent
+                            visible: !root.displayedArtFilePath
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: ColorUtils.transparentize(root.blendedColors.colPrimaryContainer, 0.20)
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: parent.width * 0.72; height: width; radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: ColorUtils.transparentize(root.blendedColors.colOnPrimaryContainer, 0.75)
+                                }
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: parent.width * 0.44; height: width; radius: width / 2
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: ColorUtils.transparentize(root.blendedColors.colOnPrimaryContainer, 0.75)
+                                }
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 30; height: 30; radius: 15
+                                    color: root.blendedColors.colPrimary
+                                    MaterialSymbol {
+                                        anchors.centerIn: parent
+                                        text: (root.player?.isPlaying ?? false) ? "equalizer" : "music_note"
+                                        iconSize: 18
+                                        color: root.blendedColors.colOnPrimary
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
-            // 4. Middle Stage: Full-Height Immersive Lyrics
-            Lyrics {
-                id: compLyricsComp
+            // ── 2. MIDDLE BOX: TITLE, ARTIST & LYRICS ONLY (Framed Middle Box) ──
+            Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                textAlignment: Text.AlignHCenter
-                textColor: Qt.rgba(1, 1, 1, 0.55)
-                activeColor: "#ffffff"
-                dimColor: Qt.rgba(1, 1, 1, 0.30)
-                indicatorColor: root.blendedColors?.colPrimaryContainer ?? Appearance.colors.colPrimaryContainer
-                indicatorShapeColor: root.blendedColors?.colOnPrimaryContainer ?? Appearance.colors.colOnPrimaryContainer
+                radius: 20
+                color: ColorUtils.transparentize(root.blendedColors.colLayer2, 0.45)
+                border.width: 1
+                border.color: Qt.rgba(255, 255, 255, 0.08)
+                clip: true
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    anchors.margins: 12
+                    spacing: 8
+
+                    // Track Title & Artist (Inside the Middle Box at the top)
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 2
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            color: "#ffffff"
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: root.getDisplayTitle(root.player?.trackTitle, root.player?.trackArtist)
+                        }
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
+                            color: Qt.rgba(1, 1, 1, 0.60)
+                            horizontalAlignment: Text.AlignHCenter
+                            elide: Text.ElideRight
+                            text: root.getDisplayArtist(root.player?.trackTitle, root.player?.trackArtist)
+                        }
+                    }
+
+                    // Middle Box Lyrics (Showpiece, Non-interactive, Centered with breathing room)
+                    Lyrics {
+                        id: compLyricsComp
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        textAlignment: Text.AlignHCenter
+                        textColor: Qt.rgba(1, 1, 1, 0.60)
+                        activeColor: "#ffffff"
+                        dimColor: Qt.rgba(1, 1, 1, 0.35)
+                        indicatorColor: root.blendedColors?.colPrimaryContainer ?? Appearance.colors.colPrimaryContainer
+                        indicatorShapeColor: root.blendedColors?.colOnPrimaryContainer ?? Appearance.colors.colOnPrimaryContainer
+                    }
+                }
             }
 
-            // 5. Progress Slider & Timestamps
-            RowLayout {
+            // ── 3. BOTTOM BOX: NORMAL MUSIC PLAYER CONTROL PANEL ──
+            Rectangle {
                 Layout.fillWidth: true
-                spacing: 6
+                implicitHeight: dockCol.implicitHeight + 20
+                radius: 18
+                color: ColorUtils.transparentize(root.blendedColors.colLayer2, 0.35)
+                border.width: 1
+                border.color: Qt.rgba(255, 255, 255, 0.10)
 
-                StyledText {
-                    font.pixelSize: 10
-                    color: Qt.rgba(1, 1, 1, 0.40)
-                    font.features: { "tnum": 1 }
-                    text: StringUtils.friendlyTimeForSeconds(root.player?.position ?? 0)
-                }
+                ColumnLayout {
+                    id: dockCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.margins: 10
+                    spacing: 6
 
-                Item {
-                    Layout.fillWidth: true
-                    implicitHeight: 18
+                    // Compact & Medium Progress Bar Row (Centered, NOT a long line!)
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 8
 
-                    Loader {
-                        anchors.fill: parent
-                        active: root.player?.canSeek ?? false
-                        sourceComponent: StyledSlider {
-                            configuration: StyledSlider.Configuration.Wavy
-                            wavy: true
-                            animateWave: root.player?.isPlaying ?? false
-                            circleHandle: true
-                            circleHandleSize: 11
-                            circleHandlePressedSize: 13
-                            highlightColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
-                            trackColor: Qt.rgba(255, 255, 255, 0.12)
-                            handleColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
-                            value: {
-                                if (pressed) return value
-                                const len = root.player?.length ?? 1
-                                const pos = root.player?.position ?? 0
-                                return len > 0 ? Math.max(0, Math.min(1, pos / len)) : 0
-                            }
-                            onMoved: {
-                                if (root.player && root.player.length > 0) {
-                                    root.player.position = value * root.player.length
+                        StyledText {
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: Qt.rgba(1, 1, 1, 0.65)
+                            font.features: { "tnum": 1 }
+                            text: StringUtils.friendlyTimeForSeconds(root.player?.position ?? 0)
+                        }
+
+                        // Compact medium-width slider container (~200px)
+                        Item {
+                            implicitWidth: 200
+                            implicitHeight: 22
+
+                            Loader {
+                                anchors.fill: parent
+                                active: root.player?.canSeek ?? false
+                                sourceComponent: StyledSlider {
+                                    configuration: StyledSlider.Configuration.Wavy
+                                    wavy: true
+                                    animateWave: root.player?.isPlaying ?? false
+                                    circleHandle: true
+                                    circleHandleSize: 15
+                                    circleHandlePressedSize: 17
+                                    highlightColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
+                                    trackColor: Qt.rgba(255, 255, 255, 0.14)
+                                    handleColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
+                                    value: {
+                                        if (pressed) return value
+                                        const len = root.player?.length ?? 1
+                                        const pos = root.player?.position ?? 0
+                                        return len > 0 ? Math.max(0, Math.min(1, pos / len)) : 0
+                                    }
+                                    onMoved: {
+                                        if (root.player && root.player.length > 0) {
+                                            root.player.position = value * root.player.length
+                                        }
+                                        LyricsService.syncPosition()
+                                    }
                                 }
-                                LyricsService.syncPosition()
+                            }
+
+                            Loader {
+                                anchors { verticalCenter: parent.verticalCenter; left: parent.left; right: parent.right }
+                                active: !(root.player?.canSeek ?? false)
+                                sourceComponent: StyledProgressBar {
+                                    wavy: true
+                                    animateWave: root.player?.isPlaying ?? false
+                                    highlightColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
+                                    trackColor: Qt.rgba(255, 255, 255, 0.14)
+                                    value: (root.player?.position ?? 0) / (root.player?.length ?? 1)
+                                }
                             }
                         }
-                    }
 
-                    Loader {
-                        anchors { verticalCenter: parent.verticalCenter; left: parent.left; right: parent.right }
-                        active: !(root.player?.canSeek ?? false)
-                        sourceComponent: StyledProgressBar {
-                            wavy: true
-                            animateWave: root.player?.isPlaying ?? false
-                            highlightColor: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
-                            trackColor: Qt.rgba(255, 255, 255, 0.12)
-                            value: (root.player?.position ?? 0) / (root.player?.length ?? 1)
+                        StyledText {
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: Qt.rgba(1, 1, 1, 0.65)
+                            font.features: { "tnum": 1 }
+                            text: StringUtils.friendlyTimeForSeconds(root.player?.length ?? 0)
                         }
                     }
-                }
 
-                StyledText {
-                    font.pixelSize: 10
-                    color: Qt.rgba(1, 1, 1, 0.40)
-                    font.features: { "tnum": 1 }
-                    text: StringUtils.friendlyTimeForSeconds(root.player?.length ?? 0)
-                }
-            }
+                    // Transport Buttons Row
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 20
 
-            // 6. Material 3 Transport Controls
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 16
+                        // Previous
+                        RippleButton {
+                            implicitWidth: 38; implicitHeight: 38
+                            buttonRadius: 19
+                            colBackground: Qt.rgba(255, 255, 255, 0.08)
+                            colBackgroundHover: Qt.rgba(255, 255, 255, 0.16)
+                            colRipple: Qt.rgba(255, 255, 255, 0.24)
+                            downAction: () => MprisController.previous()
+                            contentItem: MaterialSymbol {
+                                iconSize: 20
+                                fill: 1
+                                horizontalAlignment: Text.AlignHCenter
+                                color: root.blendedColors?.colOnSurface ?? "#ffffff"
+                                text: "skip_previous"
+                            }
+                        }
 
-                RippleButton {
-                    implicitWidth: 38; implicitHeight: 38
-                    buttonRadius: 19
-                    colBackground: Qt.rgba(255, 255, 255, 0.08)
-                    colBackgroundHover: Qt.rgba(255, 255, 255, 0.16)
-                    colRipple: Qt.rgba(255, 255, 255, 0.24)
-                    downAction: () => MprisController.previous()
-                    contentItem: MaterialSymbol {
-                        iconSize: 20
-                        fill: 1
-                        horizontalAlignment: Text.AlignHCenter
-                        color: root.blendedColors?.colOnSurface ?? "#ffffff"
-                        text: "skip_previous"
-                    }
-                }
+                        // Play / Pause (Accent filled, elevated)
+                        RippleButton {
+                            implicitWidth: 48; implicitHeight: 48
+                            buttonRadius: 24
+                            colBackground: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
+                            colBackgroundHover: root.blendedColors?.colPrimaryHover ?? Appearance.colors.colPrimaryHover
+                            colRipple: root.blendedColors?.colPrimaryActive ?? Qt.rgba(255, 255, 255, 0.25)
+                            downAction: () => MprisController.togglePlaying()
+                            contentItem: MaterialSymbol {
+                                iconSize: 26
+                                fill: 1
+                                horizontalAlignment: Text.AlignHCenter
+                                color: root.blendedColors?.colOnPrimary ?? Appearance.colors.colOnPrimary
+                                text: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
+                            }
+                        }
 
-                RippleButton {
-                    implicitWidth: 48; implicitHeight: 48
-                    buttonRadius: 24
-                    colBackground: root.blendedColors?.colPrimary ?? Appearance.colors.colPrimary
-                    colBackgroundHover: root.blendedColors?.colPrimaryHover ?? Appearance.colors.colPrimaryHover
-                    colRipple: root.blendedColors?.colPrimaryActive ?? Qt.rgba(255, 255, 255, 0.25)
-                    downAction: () => MprisController.togglePlaying()
-                    contentItem: MaterialSymbol {
-                        iconSize: 26
-                        fill: 1
-                        horizontalAlignment: Text.AlignHCenter
-                        color: root.blendedColors?.colOnPrimary ?? Appearance.colors.colOnPrimary
-                        text: (root.player?.isPlaying ?? false) ? "pause" : "play_arrow"
-                    }
-                }
-
-                RippleButton {
-                    implicitWidth: 38; implicitHeight: 38
-                    buttonRadius: 19
-                    colBackground: Qt.rgba(255, 255, 255, 0.08)
-                    colBackgroundHover: Qt.rgba(255, 255, 255, 0.16)
-                    colRipple: Qt.rgba(255, 255, 255, 0.24)
-                    downAction: () => MprisController.next()
-                    contentItem: MaterialSymbol {
-                        iconSize: 20
-                        fill: 1
-                        horizontalAlignment: Text.AlignHCenter
-                        color: root.blendedColors?.colOnSurface ?? "#ffffff"
-                        text: "skip_next"
+                        // Next
+                        RippleButton {
+                            implicitWidth: 38; implicitHeight: 38
+                            buttonRadius: 19
+                            colBackground: Qt.rgba(255, 255, 255, 0.08)
+                            colBackgroundHover: Qt.rgba(255, 255, 255, 0.16)
+                            colRipple: Qt.rgba(255, 255, 255, 0.24)
+                            downAction: () => MprisController.next()
+                            contentItem: MaterialSymbol {
+                                iconSize: 20
+                                fill: 1
+                                horizontalAlignment: Text.AlignHCenter
+                                color: root.blendedColors?.colOnSurface ?? "#ffffff"
+                                text: "skip_next"
+                            }
+                        }
                     }
                 }
             }

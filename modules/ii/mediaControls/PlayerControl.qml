@@ -205,7 +205,7 @@ Item { // Player instance
                         Item {
                             id: progressBarContainer
                             Layout.fillWidth: true
-                            implicitHeight: Math.max(sliderLoader.implicitHeight, progressBarLoader.implicitHeight)
+                            implicitHeight: 22
 
                             Loader {
                                 id: sliderLoader
@@ -213,6 +213,11 @@ Item { // Player instance
                                 active: root.player?.canSeek ?? false
                                 sourceComponent: StyledSlider { 
                                     configuration: StyledSlider.Configuration.Wavy
+                                    wavy: true
+                                    animateWave: root.player?.isPlaying ?? false
+                                    circleHandle: true
+                                    circleHandleSize: 15
+                                    circleHandlePressedSize: 17
                                     highlightColor: blendedColors.colPrimary
                                     trackColor: blendedColors.colSecondaryContainer
                                     handleColor: blendedColors.colPrimary
@@ -232,13 +237,13 @@ Item { // Player instance
                                 }
                                 active: !(root.player?.canSeek ?? false)
                                 sourceComponent: StyledProgressBar { 
+                                    wavy: true
+                                    animateWave: root.player?.isPlaying ?? false
                                     highlightColor: blendedColors.colPrimary
                                     trackColor: blendedColors.colSecondaryContainer
                                     value: root.player?.position / root.player?.length
                                 }
                             }
-
-                            
                         }
                         TrackChangeButton {
                             iconName: "skip_next"

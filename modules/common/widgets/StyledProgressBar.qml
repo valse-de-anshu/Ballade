@@ -17,13 +17,14 @@ ProgressBar {
     property color trackColor: Appearance?.m3colors.m3secondaryContainer ?? "#F1D3F9"
     property bool wavy: false
     property bool animateWave: false
+    implicitHeight: root.wavy ? 22 : root.valueBarHeight
     
     Behavior on value {
         animation: Appearance?.animation.elementMoveEnter.numberAnimation.createObject(this)
     }
     
     background: Item {
-        implicitHeight: valueBarHeight
+        implicitHeight: root.wavy ? 22 : valueBarHeight
         implicitWidth: valueBarWidth
     }
 
@@ -45,8 +46,9 @@ ProgressBar {
 
         Loader {
             anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
             width: contentItem.width * root.visualPosition
-            height: parent.height
+            height: root.wavy ? 22 : parent.height
             active: root.wavy
             sourceComponent: Canvas {
                 id: pbCanvas
@@ -58,22 +60,21 @@ ProgressBar {
                     if (width <= 2) return;
 
                     var centerY = height / 2;
-                    var amplitude = 2.8;
-                    var wavelength = 28.0;
+                    var amplitude = 4.2;
+                    var wavelength = 24.0;
 
                     ctx.strokeStyle = root.highlightColor;
-                    ctx.lineWidth = 3.2;
+                    ctx.lineWidth = 5.0;
                     ctx.lineCap = "round";
                     ctx.lineJoin = "round";
                     ctx.beginPath();
 
                     ctx.moveTo(0, centerY);
                     for (var px = 0; px <= width; px += 1.5) {
-                        var taper = 1.0;
+                        var taperStart = px < 12 ? (px / 12.0) : 1.0;
                         var distFromEnd = width - px;
-                        if (distFromEnd < 12) {
-                            taper = Math.max(0, distFromEnd / 12.0);
-                        }
+                        var taperEnd = distFromEnd < 14 ? Math.max(0, distFromEnd / 14.0) : 1.0;
+                        var taper = taperStart * taperEnd;
                         var py = centerY + amplitude * taper * Math.sin((px / wavelength) * 2 * Math.PI + currentPhase);
                         ctx.lineTo(px, py);
                     }
@@ -102,7 +103,7 @@ ProgressBar {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(0, (1 - root.visualPosition) * parent.width)
-            height: root.wavy ? 3.5 : parent.height
+            height: root.wavy ? 5.0 : parent.height
             radius: height / 2
             color: root.trackColor
         }
@@ -111,11 +112,13 @@ ProgressBar {
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             x: Math.max(0, contentItem.width * root.visualPosition - (width / 2))
-            width: 12
-            height: 12
+            width: 15
+            height: 15
             radius: height / 2
             color: root.highlightColor
-            border.width: 0
+            border.width: root.wavy ? 1.5 : 0
+            border.color: Appearance.colors.colLayer0 || "#ffffff"
+            visible: root.visualPosition > 0.001 && root.visualPosition < 0.999
         }
     }
 }

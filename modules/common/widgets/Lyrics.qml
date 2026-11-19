@@ -12,13 +12,13 @@ import QtQuick.Layouts
 Item {
     id: root
 
-    property color textColor: Qt.rgba(1, 1, 1, 0.55)
+    property color textColor: Qt.rgba(1, 1, 1, 0.60)
     property color activeColor: "#ffffff"
-    property color dimColor: Qt.rgba(1, 1, 1, 0.32)
+    property color dimColor: Qt.rgba(1, 1, 1, 0.35)
     property color indicatorColor: Appearance.colors.colPrimaryContainer
     property color indicatorShapeColor: Appearance.colors.colOnPrimaryContainer
     property int textAlignment: isWide ? Text.AlignLeft : Text.AlignHCenter
-    readonly property bool isWide: width >= 360
+    readonly property bool isWide: width >= 520
 
     implicitWidth: 260
     implicitHeight: 320
@@ -36,29 +36,29 @@ Item {
         ListView {
             id: lyricsList
             anchors.fill: parent
-            anchors.leftMargin: root.isWide ? 16 : 8
-            anchors.rightMargin: root.isWide ? 16 : 8
+            anchors.leftMargin: root.isWide ? 24 : 16
+            anchors.rightMargin: root.isWide ? 24 : 16
             clip: true
+            interactive: false
             model: LyricsService.lyricsLines
             currentIndex: LyricsService.activeIndex
-            highlightMoveDuration: 450
-            preferredHighlightBegin: height * 0.36
-            preferredHighlightEnd: height * 0.44
+            highlightMoveDuration: 400
+            preferredHighlightBegin: height * 0.38
+            preferredHighlightEnd: height * 0.46
             highlightRangeMode: ListView.ApplyRange
             boundsBehavior: Flickable.StopAtBounds
-            flickDeceleration: 1800
 
-            // Pure Alpha OpacityMask: lyrics fade to absolute transparency at edges without dark blocks!
+            // Pure Alpha OpacityMask: lyrics fade to absolute transparency at top & bottom edges
             layer.enabled: Boolean(lyricsList.count > 0)
             layer.effect: OpacityMask {
                 maskSource: Rectangle {
                     width: lyricsList.width
                     height: lyricsList.height
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.14; color: "#ffffffff" }
-                        GradientStop { position: 0.86; color: "#ffffffff" }
-                        GradientStop { position: 1.0; color: "transparent" }
+                        GradientStop { position: 0.00; color: "transparent" }
+                        GradientStop { position: 0.10; color: "#ffffffff" }
+                        GradientStop { position: 0.90; color: "#ffffffff" }
+                        GradientStop { position: 1.00; color: "transparent" }
                     }
                 }
             }
@@ -72,16 +72,16 @@ Item {
                 }
             }
 
-            // Top spacer
+            // Balanced Top spacer: allows the first line to center comfortably without huge dead space
             header: Item {
                 width: lyricsList.width
-                height: lyricsList.height * 0.32
+                height: Math.max(36, lyricsList.height * 0.22)
             }
 
-            // Bottom spacer
+            // Balanced Bottom spacer: allows the last line to reach comfortable reading height
             footer: Item {
                 width: lyricsList.width
-                height: lyricsList.height * 0.45
+                height: Math.max(48, lyricsList.height * 0.30)
             }
 
             delegate: Item {
@@ -94,140 +94,142 @@ Item {
                 readonly property bool isPast: index < LyricsService.activeIndex
 
                 width: lyricsList.width
-                implicitHeight: lyricText.implicitHeight + (root.isWide ? 22 : 14)
+                implicitHeight: Math.max(34, lyricText.implicitHeight + (root.isWide ? 22 : 16))
 
                 StyledText {
                     id: lyricText
                     anchors.centerIn: parent
-                    width: Math.min(parent.width - 10, 680)
+                    width: Math.min(parent.width - 24, root.isWide ? 520 : 310)
                     horizontalAlignment: root.textAlignment
                     wrapMode: Text.WordWrap
                     text: delegateItem.modelData.text || "♪"
 
                     font.pixelSize: {
-                        if (delegateItem.isCurrent) return root.isWide ? 23 : 18
-                        if (delegateItem.dist === 1) return root.isWide ? 17 : 14.5
-                        if (delegateItem.dist === 2) return root.isWide ? 15 : 13
-                        return root.isWide ? 13.5 : 11.5
+                        if (delegateItem.isCurrent) return root.isWide ? 21 : 18
+                        if (delegateItem.dist === 1) return root.isWide ? 17 : 15
+                        if (delegateItem.dist === 2) return root.isWide ? 15 : 14
+                        return root.isWide ? 14 : 13
                     }
-                    font.weight: delegateItem.isCurrent ? Font.Bold : (delegateItem.dist <= 1 ? Font.DemiBold : Font.Normal)
+                    font.weight: delegateItem.isCurrent ? Font.DemiBold : (delegateItem.dist <= 1 ? Font.Medium : Font.Normal)
 
                     color: delegateItem.isCurrent ? root.activeColor : root.textColor
 
                     opacity: {
                         if (delegateItem.isCurrent) return 1.0
-                        if (delegateItem.dist === 1) return delegateItem.isPast ? 0.34 : 0.62
-                        if (delegateItem.dist === 2) return delegateItem.isPast ? 0.16 : 0.34
-                        if (delegateItem.dist === 3) return delegateItem.isPast ? 0.05 : 0.16
-                        return 0.03
+                        if (delegateItem.dist === 1) return delegateItem.isPast ? 0.45 : 0.65
+                        if (delegateItem.dist === 2) return delegateItem.isPast ? 0.28 : 0.42
+                        if (delegateItem.dist === 3) return delegateItem.isPast ? 0.16 : 0.26
+                        return delegateItem.isPast ? 0.10 : 0.16
                     }
 
                     scale: delegateItem.isCurrent ? 1.02 : 1.0
 
-                    Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-                    onClicked: {
-                        if (delegateItem.modelData && delegateItem.modelData.time !== undefined) {
-                            LyricsService.seekTo(delegateItem.modelData.time)
-                        }
-                    }
+                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 250 } }
                 }
             }
         }
     }
 
-    // ── 2. MINIMALIST STATUS / FALLBACK STAGE ─────────────────────────────────
+    // ── 2. BALANCED STATUS / FALLBACK STAGE ─────────────────────────────────
     Item {
         anchors.fill: parent
         visible: LyricsService.status !== "ok" || LyricsService.lyricsLines.length === 0
 
-        ColumnLayout {
+        Rectangle {
             anchors.centerIn: parent
-            spacing: 10
+            width: Math.min(parent.width - 32, 280)
+            implicitHeight: fallbackCol.implicitHeight + 36
+            radius: 18
+            color: Qt.rgba(255, 255, 255, 0.03)
+            border.width: 1
+            border.color: Qt.rgba(255, 255, 255, 0.06)
 
-            Item {
-                Layout.alignment: Qt.AlignHCenter
-                implicitWidth: 36
-                implicitHeight: 36
+            ColumnLayout {
+                id: fallbackCol
+                anchors.centerIn: parent
+                spacing: 12
 
-                MaterialLoadingIndicator {
-                    anchors.fill: parent
-                    loading: LyricsService.status === "loading"
-                    colBg: root.indicatorColor
-                    colShape: root.indicatorShapeColor
-                    implicitSize: 36
-                    visible: LyricsService.status === "loading"
-                }
+                Item {
+                    Layout.alignment: Qt.AlignHCenter
+                    implicitWidth: 42
+                    implicitHeight: 42
 
-                MaterialSymbol {
-                    anchors.centerIn: parent
-                    text: "music_note"
-                    iconSize: 26
-                    color: root.dimColor
-                    visible: LyricsService.status !== "loading"
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: LyricsService.restartLyrics()
-                }
-            }
-
-            StyledText {
-                Layout.alignment: Qt.AlignHCenter
-                text: {
-                    if (LyricsService.status === "loading") {
-                        return LyricsService.ccMode ? Translation.tr("Syncing captions...") : Translation.tr("Finding lyrics...")
-                    } else if (LyricsService.status === "no_info") {
-                        return Translation.tr("No media playing")
-                    } else {
-                        return LyricsService.ccMode ? Translation.tr("No captions found") : Translation.tr("Lyrics unavailable")
+                    MaterialLoadingIndicator {
+                        anchors.fill: parent
+                        loading: LyricsService.status === "loading"
+                        colBg: root.indicatorColor
+                        colShape: root.indicatorShapeColor
+                        implicitSize: 42
+                        visible: LyricsService.status === "loading"
                     }
-                }
-                font.pixelSize: Appearance.font.pixelSize.small
-                color: root.dimColor
-            }
 
-            // Minimal luxury chip: Try Captions / CC
-            Rectangle {
-                Layout.alignment: Qt.AlignHCenter
-                visible: LyricsService.status === "not_found" && !LyricsService.ccMode
-                implicitWidth: 120
-                implicitHeight: 26
-                radius: 13
-                color: tryCcMa.containsMouse ? Qt.rgba(255, 255, 255, 0.12) : Qt.rgba(255, 255, 255, 0.06)
-                border.width: 1
-                border.color: Qt.rgba(255, 255, 255, 0.12)
-
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: 5
                     MaterialSymbol {
-                        text: "closed_caption"
-                        iconSize: 13
-                        color: "#ffffff"
+                        anchors.centerIn: parent
+                        text: "music_note"
+                        iconSize: 28
+                        color: root.dimColor
+                        visible: LyricsService.status !== "loading"
                     }
-                    StyledText {
-                        text: "Try Captions"
-                        font.pixelSize: Appearance.font.pixelSize.smallest
-                        font.weight: Font.DemiBold
-                        color: "#ffffff"
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: LyricsService.restartLyrics()
                     }
                 }
 
-                MouseArea {
-                    id: tryCcMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: LyricsService.toggleCC()
+                StyledText {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: {
+                        if (LyricsService.status === "loading") {
+                            return LyricsService.ccMode ? Translation.tr("Syncing captions...") : Translation.tr("Finding lyrics...")
+                        } else if (LyricsService.status === "no_info") {
+                            return Translation.tr("No media playing")
+                        } else {
+                            return LyricsService.ccMode ? Translation.tr("No captions found") : Translation.tr("Lyrics unavailable")
+                        }
+                    }
+                    font.pixelSize: 13
+                    font.weight: Font.Medium
+                    color: Qt.rgba(1, 1, 1, 0.60)
+                }
+
+                // Try Captions / CC Capsule Pill
+                Rectangle {
+                    Layout.alignment: Qt.AlignHCenter
+                    visible: LyricsService.status === "not_found" && !LyricsService.ccMode
+                    implicitWidth: 124
+                    implicitHeight: 28
+                    radius: 14
+                    color: tryCcMa.containsMouse ? Qt.rgba(255, 255, 255, 0.14) : Qt.rgba(255, 255, 255, 0.07)
+                    border.width: 1
+                    border.color: Qt.rgba(255, 255, 255, 0.12)
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+                        MaterialSymbol {
+                            text: "closed_caption"
+                            iconSize: 14
+                            color: "#ffffff"
+                        }
+                        StyledText {
+                            text: "Try Captions"
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            color: "#ffffff"
+                        }
+                    }
+
+                    MouseArea {
+                        id: tryCcMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: LyricsService.toggleCC()
+                    }
                 }
             }
         }

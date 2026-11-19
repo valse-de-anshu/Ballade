@@ -154,7 +154,7 @@ Item {
                     Item {
                         id: progressBarContainer
                         Layout.fillWidth: true
-                        implicitHeight: Math.max(sliderLoader.implicitHeight, progressBarLoader.implicitHeight)
+                        implicitHeight: 22
 
                         Loader {
                             id: sliderLoader
@@ -162,6 +162,11 @@ Item {
                             active: root.player?.canSeek ?? false
                             sourceComponent: StyledSlider {
                                 configuration: StyledSlider.Configuration.Wavy
+                                wavy: true
+                                animateWave: root.player?.isPlaying ?? false
+                                circleHandle: true
+                                circleHandleSize: 15
+                                circleHandlePressedSize: 17
                                 highlightColor: root.blendedColors.colPrimary
                                 trackColor: root.blendedColors.colSecondaryContainer
                                 handleColor: root.blendedColors.colPrimary
@@ -189,6 +194,8 @@ Item {
                             }
                             active: !(root.player?.canSeek ?? false)
                             sourceComponent: StyledProgressBar {
+                                wavy: true
+                                animateWave: root.player?.isPlaying ?? false
                                 highlightColor: root.blendedColors.colPrimary
                                 trackColor: root.blendedColors.colSecondaryContainer
                                 value: root.player?.position / root.player?.length
