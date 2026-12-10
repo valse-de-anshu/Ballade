@@ -1,0 +1,5 @@
+.directory
+custom/scripts/mpvpaper_thumbnails/
+*.log
+__pycache__/
+*.backup*
