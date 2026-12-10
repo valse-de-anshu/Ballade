@@ -117,6 +117,19 @@ Item {
     FrameAnimation {
         id: ticker
         running: false
-        onTriggered: root.step(Math.min(frameTime, 0.1))
+        property real _accumDt: 0
+        onTriggered: {
+            const dt = Math.min(frameTime, 0.1);
+            if (GlobalStates.lowPowerMode) {
+                _accumDt += dt;
+                if (_accumDt < 0.045) return; // ~22fps cap in low-power mode
+                const stepDt = Math.min(_accumDt, 0.1);
+                _accumDt = 0;
+                root.step(stepDt);
+            } else {
+                _accumDt = 0;
+                root.step(dt);
+            }
+        }
     }
 }

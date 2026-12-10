@@ -1,4 +1,4 @@
-## CAVA Configuration — Dynamic Ballade Theme (blue)
+## CAVA Configuration — Dynamic Ballade Theme (catppuccin)
 ## Source: MPD FIFO at /tmp/mpd.fifo
 
 [general]
@@ -26,14 +26,14 @@ continuous_rendering = 1
 
 [color]
 gradient = 1
-gradient_color_1 = '#1a1b26'
-gradient_color_2 = '#24283b'
-gradient_color_3 = '#414868'
-gradient_color_4 = '#565f89'
-gradient_color_5 = '#7aa2f7'
-gradient_color_6 = '#7dcfff'
-gradient_color_7 = '#b4f9f8'
-gradient_color_8 = '#bb9af7'
+gradient_color_1 = '#181825'
+gradient_color_2 = '#1e1e2e'
+gradient_color_3 = '#313244'
+gradient_color_4 = '#74c7ec'
+gradient_color_5 = '#89dceb'
+gradient_color_6 = '#89b4fa'
+gradient_color_7 = '#b4befe'
+gradient_color_8 = '#cba6f7'
 
 [smoothing]
 noise_reduction = 50

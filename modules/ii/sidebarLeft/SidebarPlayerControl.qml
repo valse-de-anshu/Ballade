@@ -514,7 +514,7 @@ Item {
             // ── 1. TOP BOX: SOURCE TOOLS & ALBUM ART IMAGE ──
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 12
 
                 // Top Tools Row: Source Badge/Selector + CC + Refresh
                 RowLayout {
@@ -526,7 +526,7 @@ Item {
                     // Player indicator / Selector
                     Item {
                         Layout.fillWidth: true
-                        implicitHeight: 22
+                        implicitHeight: compactPlayerSelector.visible ? compactPlayerSelector.implicitHeight : 22
 
                         StyledComboBox {
                             id: compactPlayerSelector

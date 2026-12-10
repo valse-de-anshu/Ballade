@@ -57,22 +57,49 @@ Scope {
 
     Process {
         id: cavaProc
+        property real _lastUpdateMs: 0
+        property bool _lowPowerMode: false
         running: (MprisController.activePlayer?.isPlaying ?? false) || (MprisController.players && MprisController.players.some(p => p && p.isPlaying)) || mediaControlsLoader.active
         onRunningChanged: {
             if (!cavaProc.running) {
                 root.visualizerPoints = [];
                 GlobalStates.visualizerPoints = [];
+            } else {
+                powerProfileProc.running = true;
             }
         }
         command: ["cava", "-p", `${FileUtils.trimFileProtocol(Directories.scriptPath)}/cava/raw_output_config.txt`]
         stdout: SplitParser {
             onRead: data => {
+                const now = Date.now();
+                const minInterval = cavaProc._lowPowerMode ? 50 : 30; // ~20fps in low-power, ~33fps otherwise
+                if (now - cavaProc._lastUpdateMs < minInterval) return;
+                cavaProc._lastUpdateMs = now;
                 // Parse `;`-separated values into the visualizerPoints array
                 let points = data.split(";").map(p => parseFloat(p.trim())).filter(p => !isNaN(p));
                 root.visualizerPoints = points;
                 GlobalStates.visualizerPoints = points;
             }
         }
+    }
+
+    Process {
+        id: powerProfileProc
+        command: ["cat", "/sys/firmware/acpi/platform_profile"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const isLow = text.trim() === "low-power";
+                cavaProc._lowPowerMode = isLow;
+                GlobalStates.lowPowerMode = isLow;
+            }
+        }
+    }
+
+    Timer {
+        interval: 10000
+        repeat: true
+        running: cavaProc.running
+        onTriggered: powerProfileProc.running = true
     }
 
     Loader {

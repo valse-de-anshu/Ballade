@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import qs
 import qs.modules.common.functions
 pragma Singleton
 pragma ComponentBehavior: Bound
@@ -313,10 +314,11 @@ Singleton {
         readonly property list<real> standard: [0.2, 0, 0, 1, 1, 1]
         readonly property list<real> standardAccel: [0.3, 0, 1, 1, 1, 1]
         readonly property list<real> standardDecel: [0, 0, 0, 1, 1, 1]
-        readonly property real expressiveFastSpatialDuration: 180
-        readonly property real expressiveDefaultSpatialDuration: 240
-        readonly property real expressiveSlowSpatialDuration: 320
-        readonly property real expressiveEffectsDuration: 140
+        readonly property real _lpScale: GlobalStates.lowPowerMode ? 0.85 : 1.0
+        readonly property real expressiveFastSpatialDuration: Math.round(180 * _lpScale)
+        readonly property real expressiveDefaultSpatialDuration: Math.round(240 * _lpScale)
+        readonly property real expressiveSlowSpatialDuration: Math.round(320 * _lpScale)
+        readonly property real expressiveEffectsDuration: Math.round(140 * _lpScale)
     }
 
     animation: QtObject {
@@ -349,7 +351,7 @@ Singleton {
         }
 
         property QtObject elementMoveEnter: QtObject {
-            property int duration: 220
+            property int duration: Math.round(220 * animationCurves._lpScale)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: animationCurves.emphasizedDecel
             property int velocity: 1200
@@ -425,18 +427,18 @@ Singleton {
         }
         
         property QtObject scroll: QtObject {
-            property int duration: 150
+            property int duration: Math.round(150 * animationCurves._lpScale)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: root.animationCurves.standardDecel
         }
 
         property QtObject menuDecel: QtObject {
-            property int duration: 200
+            property int duration: Math.round(200 * animationCurves._lpScale)
             property int type: Easing.OutExpo
         }
 
         property QtObject sidebarSlideEnter: QtObject {
-            property int duration: 200
+            property int duration: Math.round(200 * animationCurves._lpScale)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: animationCurves.standardDecel
             property int velocity: 1200
@@ -451,7 +453,7 @@ Singleton {
         }
 
         property QtObject sidebarSlideExit: QtObject {
-            property int duration: 160
+            property int duration: Math.round(160 * animationCurves._lpScale)
             property int type: Easing.BezierSpline
             property list<real> bezierCurve: animationCurves.standardAccel
             property int velocity: 1200

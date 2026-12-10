@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
@@ -106,12 +107,19 @@ AbstractBackgroundWidget {
         hasAudioPoints
     )
 
-    implicitWidth: isRing ? ringSize : screenWidth
+    readonly property real topBarOffset: (root.isTop && !Config.options.bar.bottom && !Config.options.bar.vertical)
+        ? (Appearance.sizes.barHeight + (Config.options.bar.borderless ? 0 : Appearance.sizes.hyprlandGapsOut))
+        : 0
+    readonly property real topBarSideMargin: (root.isTop && root.style === "aurora" && !Config.options.bar.vertical)
+        ? (Config.options.bar.borderless ? 0 : Appearance.sizes.hyprlandGapsOut)
+        : 0
+
+    implicitWidth: isRing ? ringSize : (screenWidth - 2 * topBarSideMargin)
     implicitHeight: isRing ? ringSize : shaderStyle ? bandHeight : barsHeight
     width: implicitWidth
     height: implicitHeight
-    x: isRing ? targetX : 0
-    y: isRing ? targetY : (isTop ? 0 : (screenHeight - implicitHeight))
+    x: isRing ? targetX : topBarSideMargin
+    y: isRing ? targetY : (isTop ? topBarOffset : (screenHeight - implicitHeight))
     opacity: isMusicPlaying ? 1.0 : 0.0
     visible: opacity > 0.001
     enabled: isMusicPlaying && isRing
@@ -366,6 +374,7 @@ AbstractBackgroundWidget {
             }
 
             VisualizerShader {
+                id: visualizerShaderItem
                 anchors.fill: parent
                 style: root.style
                 engine: levelEngine
@@ -377,6 +386,20 @@ AbstractBackgroundWidget {
                 transform: Scale {
                     origin.y: root.height / 2
                     yScale: (["aurora", "dots"].includes(root.style) && root.isTop) ? -1 : 1
+                }
+                layer.enabled: root.isTop && root.style === "aurora"
+                layer.effect: OpacityMask {
+                    maskSource: Rectangle {
+                        width: visualizerShaderItem.width
+                        height: visualizerShaderItem.height
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 0.08; color: "#ffffffff" }
+                            GradientStop { position: 0.92; color: "#ffffffff" }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+                    }
                 }
             }
         }

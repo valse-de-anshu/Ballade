@@ -21,6 +21,7 @@ Item {
         { key: "goals",       icon: "flag",               name: Translation.tr("Goals & Notes") },
         { key: "media",       icon: "music_note",         name: Translation.tr("Media") },
         { key: "visualizer",  icon: "graphic_eq",         name: Translation.tr("Visualizer") },
+        { key: "visualizer2", icon: "equalizer",          name: Translation.tr("Visualizer 2") },
         { key: "resources",   icon: "monitor_heart",      name: Translation.tr("Resources") },
         { key: "worldClock",  icon: "public",             name: Translation.tr("World Clock") },
         { key: "userCard",    icon: "person",             name: Translation.tr("User Card") },
@@ -52,6 +53,14 @@ Item {
             text: Translation.tr("Lock widget positions")
             checked: Config.options.background.widgetsLocked
             onCheckedChanged: Config.options.background.widgetsLocked = checked
+        }
+
+        ConfigSwitch {
+            Layout.fillWidth: true
+            buttonIcon: "blur_on"
+            text: Translation.tr("Widget blur")
+            checked: Config.options.background.widgets.glass.enable
+            onCheckedChanged: Config.options.background.widgets.glass.enable = checked
         }
 
         Rectangle {

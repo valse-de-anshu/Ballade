@@ -18,6 +18,7 @@ Rectangle {
     property string imageDecodePath: Directories.cliphistDecode
     property string imageDecodeFileName: `${entryNumber}.png`
     property string imageDecodeFilePath: `${imageDecodePath}/${imageDecodeFileName}`
+    readonly property string localImagePath: Cliphist.getLocalImagePath(root.entry)
     property string source
 
     property int entryNumber: {
@@ -49,7 +50,11 @@ Rectangle {
     clip: true
 
     Component.onCompleted: {
-        decodeImageProcess.running = true;
+        if (root.localImagePath !== "") {
+            root.source = "file://" + root.localImagePath;
+        } else {
+            decodeImageProcess.running = true;
+        }
     }
 
     Process {

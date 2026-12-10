@@ -20,20 +20,12 @@ RippleButton {
     signal itemClicked()
     signal pinToggled()
     signal deleteRequested()
-    signal copyRequested()
 
     readonly property string entryString: root.entry
     readonly property string entryId: Cliphist.getEntryId(entryString)
     readonly property string cleanedText: StringUtils.cleanCliphistEntry(entryString)
-    readonly property bool isCliphistImage: Cliphist.entryIsImage(entryString)
-    readonly property string localImagePath: {
-        let clean = root.cleanedText.trim();
-        if (clean.startsWith("file://")) clean = clean.substring(7);
-        if (/^\/.*\.(png|jpe?g|webp|gif|svg|bmp|ico|avif)$/i.test(clean)) {
-            return clean;
-        }
-        return "";
-    }
+    readonly property bool isCliphistImage: Cliphist.entryIsBinaryImage(entryString)
+    readonly property string localImagePath: Cliphist.getLocalImagePath(entryString)
     readonly property bool isImage: isCliphistImage || localImagePath !== ""
     readonly property string detectedColor: !isImage ? ColorUtils.detectColor(cleanedText) : ""
     readonly property bool hasDetectedColor: detectedColor !== ""
@@ -126,6 +118,7 @@ RippleButton {
                     height: 40
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
+                    cache: false
                     smooth: true
                 }
             }
@@ -216,30 +209,6 @@ RippleButton {
 
                 StyledToolTip {
                     text: root.isPinned ? Translation.tr("Unpin") : Translation.tr("Pin")
-                }
-            }
-
-            // Copy button
-            RippleButton {
-                id: copyButton
-                focusPolicy: Qt.NoFocus
-                Layout.preferredWidth: 32
-                Layout.preferredHeight: 32
-                buttonRadius: Appearance.rounding.full
-                colBackground: "transparent"
-                colBackgroundHover: Appearance.colors.colLayer2
-                colRipple: Appearance.colors.colLayer2Active
-                onClicked: root.copyRequested()
-
-                contentItem: MaterialSymbol {
-                    anchors.centerIn: parent
-                    iconSize: 17
-                    text: "content_copy"
-                    color: root.isSelected ? root.colForeground : Appearance.colors.colSubtext
-                }
-
-                StyledToolTip {
-                    text: Translation.tr("Copy")
                 }
             }
 

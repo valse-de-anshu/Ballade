@@ -72,7 +72,18 @@ Rectangle {
             return 0;
         }
 
-        // 1. Match Quickshell.clipboardText if available (the exact fresh clipboard content)
+        // 1. If newest entry is an image, always focus it at top (Quickshell.clipboardText can still hold older text)
+        if (Cliphist.entries && Cliphist.entries.length > 0 && Cliphist.entryIsImage(Cliphist.entries[0])) {
+            const newestId = Cliphist.getEntryId(Cliphist.entries[0]);
+            for (let i = 0; i < root.rawFiltered.length; i++) {
+                if (Cliphist.getEntryId(root.rawFiltered[i]) === newestId) {
+                    return i;
+                }
+            }
+            return 0;
+        }
+
+        // 2. Match Quickshell.clipboardText if available (the exact fresh clipboard content)
         if (Quickshell.clipboardText && Quickshell.clipboardText.trim().length > 0) {
             const clipText = Quickshell.clipboardText.trim();
             for (let i = 0; i < root.rawFiltered.length; i++) {
@@ -249,6 +260,7 @@ Rectangle {
     }
 
     focus: true
+    Keys.priority: Keys.BeforeItem
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Tab) {
             if (root.activeSection === 0) {
@@ -267,6 +279,25 @@ Rectangle {
                 root.activeSection = 1;
                 editorPane.focusEditor();
             }
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (root.selectedEntry !== "") {
+                root.requestClose();
+                if (event.modifiers === Qt.ShiftModifier) {
+                    Cliphist.paste(root.selectedEntry);
+                } else {
+                    Cliphist.copy(root.selectedEntry);
+                }
+                event.accepted = true;
+            }
+        } else if (event.key === Qt.Key_Down) {
+            listPane.selectNext();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Up) {
+            listPane.selectPrevious();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_Escape) {
+            root.requestClose();
             event.accepted = true;
         }
     }

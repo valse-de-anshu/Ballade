@@ -30,13 +30,16 @@ def copy_image_with_path(img_path: str):
     }
     img_type = mime_map.get(ext, "image/png")
 
-    # 1. First store text/plain path in cliphist (older entry, will stay below)
-    subprocess.run(["wl-copy", "-t", "text/plain", img_path], check=True)
+    # 1. Store text/plain path directly in cliphist (older entry, stays right below the image)
+    #    Avoids racing with wl-paste --watch before step 2 overwrites the Wayland clipboard.
+    try:
+        subprocess.run(["cliphist", "store"], input=img_path.encode("utf-8"), check=True)
+    except Exception:
+        # Fallback if cliphist binary is unavailable
+        subprocess.run(["wl-copy", "-t", "text/plain", img_path], check=True)
+        subprocess.run(["sleep", "0.15"])
 
-    # Give cliphist a tiny moment to register the text entry before image overwrites
-    subprocess.run(["sleep", "0.03"])
-
-    # 2. Then overwrite clipboard with image data (newer entry, shows on top)
+    # 2. Then set clipboard to the actual image data (newer entry, shows on top)
     with open(img_path, "rb") as f:
         img_data = f.read()
     subprocess.run(["wl-copy", "-t", img_type], input=img_data, check=True)

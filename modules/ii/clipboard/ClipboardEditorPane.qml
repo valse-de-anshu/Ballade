@@ -26,16 +26,8 @@ Item {
     signal showNotification(string text)
 
     readonly property string entryId: Cliphist.getEntryId(currentEntry)
-    readonly property bool isCliphistImage: Cliphist.entryIsImage(currentEntry)
-    readonly property string localImagePath: {
-        if (!currentEntry) return "";
-        let clean = StringUtils.cleanCliphistEntry(currentEntry).trim();
-        if (clean.startsWith("file://")) clean = clean.substring(7);
-        if (/^\/.*\.(png|jpe?g|webp|gif|svg|bmp|ico|avif)$/i.test(clean)) {
-            return clean;
-        }
-        return "";
-    }
+    readonly property bool isCliphistImage: Cliphist.entryIsBinaryImage(currentEntry)
+    readonly property string localImagePath: Cliphist.getLocalImagePath(currentEntry)
     readonly property bool isImage: isCliphistImage || localImagePath !== ""
     readonly property string detectedColor: !isImage ? ColorUtils.detectColor(editorText || StringUtils.cleanCliphistEntry(currentEntry)) : ""
     readonly property bool hasDetectedColor: detectedColor !== ""
@@ -105,25 +97,23 @@ Item {
         }
 
         const id = Cliphist.getEntryId(entry);
-        const isCliphistImg = Cliphist.entryIsImage(entry);
-        let clean = StringUtils.cleanCliphistEntry(entry).trim();
-        if (clean.startsWith("file://")) clean = clean.substring(7);
-        const isLocalImg = /^\/.*\.(png|jpe?g|webp|gif|svg|bmp|ico|avif)$/i.test(clean);
+        const isBinaryImg = Cliphist.entryIsBinaryImage(entry);
+        const localImg = Cliphist.getLocalImagePath(entry);
 
         // 1. Direct local image file
-        if (isLocalImg) {
+        if (localImg !== "") {
             root.isLoading = false;
             textDecodeTimer.stop();
             textDecodeProc.running = false;
             imageDecodeProc.running = false;
             if (imageViewer) {
-                imageViewer.source = "file://" + clean;
+                imageViewer.source = "file://" + localImg;
             }
             return;
         }
 
         // 2. Cliphist binary image
-        if (isCliphistImg) {
+        if (isBinaryImg) {
             root.isLoading = true;
             textDecodeTimer.stop();
             textDecodeProc.running = false;
@@ -141,6 +131,7 @@ Item {
         if (imageViewer) imageViewer.source = "";
         imageDecodeProc.running = false;
 
+        const clean = StringUtils.cleanCliphistEntry(entry).trim();
         // Immediate snippet preview so navigation feels instant
         root._settingText = true;
         root.editorText = clean;
@@ -261,156 +252,26 @@ Item {
 
             Item { Layout.fillWidth: true }
 
-            // Actions for Text
-            RowLayout {
-                visible: !root.isImage && !root.hasDetectedColor
-                spacing: 6
-
-                // Open URL
-                RippleButton {
-                    visible: root.isUrl
-                    implicitHeight: 32
-                    implicitWidth: openUrlRow.implicitWidth + 18
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colSecondaryContainer
-                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                    colRipple: Appearance.colors.colSecondaryContainerActive
-                    onClicked: {
-                        Qt.openUrlExternally(root.detectedUrl);
-                        root.requestClose();
-                    }
-
-                    contentItem: RowLayout {
-                        id: openUrlRow
-                        anchors.centerIn: parent
-                        spacing: 4
-                        MaterialSymbol { font.pixelSize: 15; text: "open_in_new"; color: Appearance.colors.colOnSecondaryContainer }
-                        StyledText { text: Translation.tr("Open"); font.pixelSize: Appearance.font.pixelSize.smaller; color: Appearance.colors.colOnSecondaryContainer }
-                    }
+            // Action: Open Link only
+            RippleButton {
+                visible: !root.isImage && !root.hasDetectedColor && root.isUrl
+                implicitHeight: 32
+                implicitWidth: openUrlRow.implicitWidth + 18
+                buttonRadius: Appearance.rounding.full
+                colBackground: Appearance.colors.colSecondaryContainer
+                colBackgroundHover: Appearance.colors.colSecondaryContainerHover
+                colRipple: Appearance.colors.colSecondaryContainerActive
+                onClicked: {
+                    Qt.openUrlExternally(root.detectedUrl);
+                    root.requestClose();
                 }
 
-                // Copy
-                RippleButton {
-                    implicitHeight: 32
-                    implicitWidth: copyRow.implicitWidth + 18
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colLayer2
-                    colBackgroundHover: Appearance.colors.colLayer2Hover
-                    colRipple: Appearance.colors.colLayer2Active
-                    onClicked: {
-                        Cliphist.copyText(root.editorText);
-                        root.showNotification(Translation.tr("Copied to clipboard"));
-                    }
-
-                    contentItem: RowLayout {
-                        id: copyRow
-                        anchors.centerIn: parent
-                        spacing: 5
-                        MaterialSymbol { font.pixelSize: 15; text: "content_copy"; color: Appearance.colors.colOnLayer1 }
-                        StyledText { text: Translation.tr("Copy"); font.pixelSize: Appearance.font.pixelSize.smaller; color: Appearance.colors.colOnLayer1 }
-                    }
-                }
-
-                // Paste
-                RippleButton {
-                    implicitHeight: 32
-                    implicitWidth: pasteRow.implicitWidth + 18
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colSecondaryContainer
-                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                    colRipple: Appearance.colors.colSecondaryContainerActive
-                    onClicked: {
-                        Cliphist.pasteText(root.editorText);
-                        root.requestClose();
-                    }
-
-                    contentItem: RowLayout {
-                        id: pasteRow
-                        anchors.centerIn: parent
-                        spacing: 5
-                        MaterialSymbol { font.pixelSize: 15; text: "output"; color: Appearance.colors.colOnSecondaryContainer }
-                        StyledText { text: Translation.tr("Paste"); font.pixelSize: Appearance.font.pixelSize.smaller; font.weight: Font.DemiBold; color: Appearance.colors.colOnSecondaryContainer }
-                    }
-                }
-            }
-
-            // Actions for Image
-            RowLayout {
-                visible: root.isImage
-                spacing: 6
-
-                RippleButton {
-                    visible: root.localImagePath !== ""
-                    implicitHeight: 32
-                    implicitWidth: openImgRow.implicitWidth + 16
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colLayer2
-                    colBackgroundHover: Appearance.colors.colLayer2Hover
-                    colRipple: Appearance.colors.colLayer2Active
-                    onClicked: {
-                        Quickshell.execDetached(["xdg-open", root.localImagePath]);
-                        root.requestClose();
-                    }
-
-                    contentItem: RowLayout {
-                        id: openImgRow
-                        anchors.centerIn: parent
-                        spacing: 4
-                        MaterialSymbol { font.pixelSize: 15; text: "open_in_new"; color: Appearance.colors.colOnLayer1 }
-                        StyledText { text: Translation.tr("Open"); font.pixelSize: Appearance.font.pixelSize.smaller; color: Appearance.colors.colOnLayer1 }
-                    }
-                }
-
-                RippleButton {
-                    implicitHeight: 32
-                    implicitWidth: copyImgRow.implicitWidth + 18
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colSecondaryContainer
-                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                    colRipple: Appearance.colors.colSecondaryContainerActive
-                    onClicked: {
-                        if (root.localImagePath !== "") {
-                            Quickshell.execDetached(["bash", "-c", `wl-copy < '${root.localImagePath}'`]);
-                        } else {
-                            Cliphist.copy(root.currentEntry);
-                        }
-                        root.showNotification(Translation.tr("Copied image"));
-                    }
-
-                    contentItem: RowLayout {
-                        id: copyImgRow
-                        anchors.centerIn: parent
-                        spacing: 5
-                        MaterialSymbol { font.pixelSize: 15; text: "content_copy"; color: Appearance.colors.colOnSecondaryContainer }
-                        StyledText { text: Translation.tr("Copy Image"); font.pixelSize: Appearance.font.pixelSize.smaller; font.weight: Font.DemiBold; color: Appearance.colors.colOnSecondaryContainer }
-                    }
-                }
-            }
-
-            // Actions for Color
-            RowLayout {
-                visible: !root.isImage && root.hasDetectedColor
-                spacing: 6
-
-                RippleButton {
-                    implicitHeight: 32
-                    implicitWidth: copyColorRow.implicitWidth + 18
-                    buttonRadius: Appearance.rounding.full
-                    colBackground: Appearance.colors.colSecondaryContainer
-                    colBackgroundHover: Appearance.colors.colSecondaryContainerHover
-                    colRipple: Appearance.colors.colSecondaryContainerActive
-                    onClicked: {
-                        Cliphist.copyText(root.detectedColor);
-                        root.showNotification(Translation.tr("Copied color"));
-                    }
-
-                    contentItem: RowLayout {
-                        id: copyColorRow
-                        anchors.centerIn: parent
-                        spacing: 5
-                        MaterialSymbol { font.pixelSize: 15; text: "content_copy"; color: Appearance.colors.colOnSecondaryContainer }
-                        StyledText { text: Translation.tr("Copy Color"); font.pixelSize: Appearance.font.pixelSize.smaller; font.weight: Font.DemiBold; color: Appearance.colors.colOnSecondaryContainer }
-                    }
+                contentItem: RowLayout {
+                    id: openUrlRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    MaterialSymbol { font.pixelSize: 15; text: "open_in_new"; color: Appearance.colors.colOnSecondaryContainer }
+                    StyledText { text: Translation.tr("Open"); font.pixelSize: Appearance.font.pixelSize.smaller; color: Appearance.colors.colOnSecondaryContainer }
                 }
             }
         }
@@ -445,11 +306,7 @@ Item {
                     event.accepted = true;
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     if (root.isImage) {
-                        if (root.localImagePath !== "") {
-                            Quickshell.execDetached(["bash", "-c", `wl-copy < '${root.localImagePath}'`]);
-                        } else {
-                            Cliphist.copy(root.currentEntry);
-                        }
+                        Cliphist.copy(root.currentEntry);
                         root.requestClose();
                         event.accepted = true;
                     } else if (root.hasDetectedColor) {
@@ -601,26 +458,6 @@ Item {
                             font.family: Appearance.font.family.monospace
                             color: Appearance.colors.colOnLayer1
                             elide: Text.ElideMiddle
-                        }
-
-                        RippleButton {
-                            implicitHeight: 24
-                            implicitWidth: copyPathSmallRow.implicitWidth + 12
-                            buttonRadius: Appearance.rounding.full
-                            colBackground: "transparent"
-                            colBackgroundHover: Appearance.colors.colLayer1Hover
-                            onClicked: {
-                                Cliphist.copyText(root.localImagePath);
-                                root.showNotification(Translation.tr("Copied path"));
-                            }
-
-                            contentItem: RowLayout {
-                                id: copyPathSmallRow
-                                anchors.centerIn: parent
-                                spacing: 4
-                                MaterialSymbol { font.pixelSize: 12; text: "content_copy"; color: Appearance.colors.colSubtext }
-                                StyledText { text: Translation.tr("Copy Path"); font.pixelSize: 10; color: Appearance.colors.colSubtext }
-                            }
                         }
                     }
                 }

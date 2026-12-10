@@ -395,6 +395,36 @@ Scope {
                         color: Qt.rgba(1, 1, 1, 0.08)
                     }
 
+                    // Bar Position (Top / Bottom / Left / Right)
+                    RippleButton {
+                        Layout.fillWidth: true
+                        implicitHeight: 38
+                        buttonRadius: 12
+                        colBackground: "transparent"
+                        colBackgroundHover: Qt.rgba(1, 1, 1, 0.09)
+                        readonly property int barPos: (Config.options.bar.bottom ? 1 : 0) | (Config.options.bar.vertical ? 2 : 0)
+                        readonly property string barPosLabel: barPos === 0 ? Translation.tr("Top")
+                            : barPos === 1 ? Translation.tr("Bottom")
+                            : barPos === 2 ? Translation.tr("Left")
+                            : Translation.tr("Right")
+                        contentItem: RowLayout {
+                            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                            spacing: 12
+                            MaterialSymbol { text: "dock_to_bottom"; iconSize: 20; color: Appearance.colors.colOnLayer0 }
+                            StyledText { Layout.fillWidth: true; text: Translation.tr("Bar Position"); font.pixelSize: Appearance.font.pixelSize.normal; color: Appearance.colors.colOnLayer0 }
+                            StyledText {
+                                text: parent.parent.barPosLabel
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                color: Appearance.colors.colPrimary
+                            }
+                        }
+                        onClicked: {
+                            const next = (barPos + 1) % 4;
+                            Config.options.bar.bottom = (next & 1) !== 0;
+                            Config.options.bar.vertical = (next & 2) !== 0;
+                        }
+                    }
+
                     // Ballade Settings
                     RippleButton {
                         Layout.fillWidth: true

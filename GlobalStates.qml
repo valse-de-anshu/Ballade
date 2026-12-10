@@ -37,6 +37,25 @@ Singleton {
     property string settingsPage: ""
     property Item currentPageInstance: null
     property list<real> visualizerPoints: []
+    property bool lowPowerMode: false
+
+    Process {
+        id: _powerProfileProc
+        command: ["cat", "/sys/firmware/acpi/platform_profile"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.lowPowerMode = text.trim() === "low-power";
+            }
+        }
+    }
+
+    Timer {
+        interval: 10000
+        repeat: true
+        running: true
+        onTriggered: _powerProfileProc.running = true
+    }
     property bool desktopWidgetKeyboardFocus: false
     property bool desktopWidgetsVisible: Config.options?.background?.widgetsVisible ?? true
 

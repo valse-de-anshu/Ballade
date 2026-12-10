@@ -11,8 +11,9 @@ Singleton {
     id: root
     // property string cliphistBinary: FileUtils.trimFileProtocol(`${Directories.home}/.cargo/bin/stash`)
     property string cliphistBinary: "cliphist"
-    property real pasteDelay: 0.05
+    property real pasteDelay: 0.15
     property string pressPasteCommand: "ydotool key -d 1 29:1 47:1 47:0 29:0"
+    readonly property string copyHelperScript: FileUtils.trimFileProtocol(`${Directories.scriptPath}/clipboard/cliphist-copy.sh`)
     property bool sloppySearch: Config.options?.search.sloppy ?? false
     property real scoreThreshold: 0.2
     property list<string> entries: []
@@ -27,32 +28,40 @@ Singleton {
     }
 
     property int pinRevision: 0
+    property int _syncPinsAfterWipe: 0
     property var pinnedList: []
     property var pinnedMap: ({})
     property string pinnedFilePath: FileUtils.trimFileProtocol(`${Directories.state}/user/pinned_clipboard.json`)
 
     function rebuildPinnedMap() {
-        const set = {};
+        const exact = {};
+        const ids = {};
         for (let i = 0; i < root.pinnedList.length; i++) {
             const item = String(root.pinnedList[i]);
-            set[item] = true;
+            exact[item] = true;
             const id = getEntryId(item);
-            if (id) set[id] = true;
+            if (id) ids[id] = true;
             const clean = item.replace(/^\d+\t/, "").trim();
-            if (clean) set[clean] = true;
+            // Never key by truncated preview strings ending with "…" (prevents similar-prefix collisions)
+            if (clean && !clean.endsWith("…")) {
+                exact[clean] = true;
+            }
         }
-        root.pinnedMap = set;
+        root.pinnedMap = { exact: exact, ids: ids };
         root.pinRevision++;
     }
 
     function isPinned(entry) {
         if (!entry) return false;
         const eStr = String(entry);
-        if (root.pinnedMap[eStr]) return true;
+        const exact = root.pinnedMap?.exact;
+        const ids = root.pinnedMap?.ids;
+        if (!exact || !ids) return false;
+        if (exact[eStr]) return true;
         const id = getEntryId(eStr);
-        if (id && root.pinnedMap[id]) return true;
+        if (id && ids[id]) return true;
         const clean = eStr.replace(/^\d+\t/, "").trim();
-        if (clean && root.pinnedMap[clean]) return true;
+        if (clean && !clean.endsWith("…") && exact[clean]) return true;
         return false;
     }
 
@@ -61,12 +70,14 @@ Singleton {
         const eStr = String(entry);
         const id = getEntryId(eStr);
         const clean = eStr.replace(/^\d+\t/, "").trim();
+        const isTruncated = clean.endsWith("…");
         let foundIdx = -1;
         for (let i = 0; i < root.pinnedList.length; i++) {
             const item = String(root.pinnedList[i]);
             const storedId = getEntryId(item);
             const storedClean = item.replace(/^\d+\t/, "").trim();
-            if ((storedId !== "" && id !== "" && storedId === id) || (storedClean !== "" && clean !== "" && storedClean === clean) || item === eStr) {
+            const storedTruncated = storedClean.endsWith("…");
+            if (item === eStr || (storedId !== "" && id !== "" && storedId === id) || (!isTruncated && !storedTruncated && storedClean !== "" && clean !== "" && storedClean === clean)) {
                 foundIdx = i;
                 break;
             }
@@ -121,9 +132,68 @@ Singleton {
         return rawResults;
     }
 
-    function entryIsImage(entry) {
+    function getLocalUriPath(entry) {
+        if (!entry) return "";
+        let clean = StringUtils.cleanCliphistEntry(String(entry)).trim();
+        if (clean.includes("\n")) {
+            const firstLine = clean.split("\n")[0].trim();
+            if (firstLine.startsWith("file://")) {
+                clean = firstLine;
+            }
+        }
+        if (!clean.startsWith("file://")) {
+            return "";
+        }
+        clean = clean.substring(7);
+        try {
+            clean = decodeURIComponent(clean);
+        } catch (e) {}
+        if (clean.startsWith("/") && !clean.includes("\n") && clean.length > 1) {
+            return clean;
+        }
+        return "";
+    }
+
+    function getLocalFilePath(entry) {
+        if (!entry) return "";
+        let clean = StringUtils.cleanCliphistEntry(String(entry)).trim();
+        if (clean.includes("\n")) {
+            const firstLine = clean.split("\n")[0].trim();
+            if (firstLine.startsWith("file://") || firstLine.startsWith("/")) {
+                clean = firstLine;
+            }
+        }
+        if (clean.startsWith("file://")) {
+            clean = clean.substring(7);
+        }
+        try {
+            clean = decodeURIComponent(clean);
+        } catch (e) {}
+        if (clean.startsWith("~/")) {
+            clean = Directories.home + clean.substring(1);
+        }
+        if (clean.startsWith("/") && !clean.includes("\n") && clean.length > 1) {
+            return clean;
+        }
+        return "";
+    }
+
+    function getLocalImagePath(entry) {
+        const path = getLocalFilePath(entry);
+        if (path !== "" && /\.(png|jpe?g|webp|gif|svg|bmp|ico|avif|tiff?)$/i.test(path)) {
+            return path;
+        }
+        return "";
+    }
+
+    function entryIsBinaryImage(entry) {
         if (!entry) return false;
         return /^\d+\t\[\[\s*binary data/i.test(String(entry));
+    }
+
+    function entryIsImage(entry) {
+        if (!entry) return false;
+        return entryIsBinaryImage(entry) || getLocalImagePath(entry) !== "";
     }
 
     function refresh() {
@@ -132,21 +202,30 @@ Singleton {
     }
 
     function copy(entry) {
-        if (root.cliphistBinary.includes("cliphist")) // Classic cliphist
-            Quickshell.execDetached(["bash", "-c", `printf '${StringUtils.shellSingleQuoteEscape(entry)}' | ${root.cliphistBinary} decode | wl-copy`]);
-        else { // Stash
-            const entryNumber = entry.split("\t")[0];
-            Quickshell.execDetached(["bash", "-c", `${root.cliphistBinary} decode ${entryNumber} | wl-copy`]);
-        }
+        if (!entry) return;
+        const localUriPath = getLocalUriPath(entry);
+        Quickshell.execDetached([
+            "bash",
+            root.copyHelperScript,
+            "copy",
+            String(entry),
+            localUriPath,
+            root.cliphistBinary
+        ]);
     }
 
     function paste(entry) {
-        if (root.cliphistBinary.includes("cliphist")) // Classic cliphist
-            Quickshell.execDetached(["bash", "-c", `printf '${StringUtils.shellSingleQuoteEscape(entry)}' | ${root.cliphistBinary} decode | wl-copy && wl-paste`]);
-        else { // Stash
-            const entryNumber = entry.split("\t")[0];
-            Quickshell.execDetached(["bash", "-c", `${root.cliphistBinary} decode ${entryNumber} | wl-copy; ${root.pressPasteCommand}`]);
-        }
+        if (!entry) return;
+        const localUriPath = getLocalUriPath(entry);
+        Quickshell.execDetached([
+            "bash",
+            root.copyHelperScript,
+            "paste",
+            String(entry),
+            localUriPath,
+            root.cliphistBinary,
+            String(root.pasteDelay)
+        ]);
     }
 
     function copyText(text) {
@@ -159,7 +238,10 @@ Singleton {
     function pasteText(text) {
         if (text === undefined || text === null) return;
         Quickshell.clipboardText = text;
-        Quickshell.execDetached(["bash", "-c", `printf '%s' '${StringUtils.shellSingleQuoteEscape(text)}' | wl-copy; sleep ${root.pasteDelay}; ${root.pressPasteCommand}`]);
+        Quickshell.execDetached([
+            "bash", "-c",
+            `printf '%s' '${StringUtils.shellSingleQuoteEscape(text)}' | wl-copy && sleep ${root.pasteDelay} && active_class=$(hyprctl activewindow -j 2>/dev/null | sed -n 's/.*"class":[[:space:]]*"\\([^"]*\\)".*/\\1/p' | head -n 1); case "\${active_class,,}" in *kitty*|*alacritty*|*foot*|*wezterm*|*konsole*|*gnome-terminal*|*ghostty*|*xterm*|*urxvt*|*tilix*|*terminator*) ydotool key -d 1 29:1 42:1 47:1 47:0 42:0 29:0 ;; *) ${root.pressPasteCommand} ;; esac`
+        ]);
     }
 
     function superpaste(count, isImage = false) {
@@ -167,8 +249,16 @@ Singleton {
         const targetEntries = entries.filter(entry => {
             if (!isImage) return true;
             return entryIsImage(entry);
-        }).slice(0, count)
-        const pasteCommands = [...targetEntries].reverse().map(entry => `printf '${StringUtils.shellSingleQuoteEscape(entry)}' | ${root.cliphistBinary} decode | wl-copy && sleep ${root.pasteDelay} && ${root.pressPasteCommand}`)
+        }).slice(0, count);
+        const pasteCommands = [...targetEntries].reverse().map(entry => {
+            const localUriPath = getLocalUriPath(entry);
+            const copyCmd = (localUriPath !== "")
+                ? `if [ -f '${StringUtils.shellSingleQuoteEscape(localUriPath)}' ]; then wl-copy < '${StringUtils.shellSingleQuoteEscape(localUriPath)}'; else printf '%s\\n' '${StringUtils.shellSingleQuoteEscape(entry)}' | ${root.cliphistBinary} decode | wl-copy; fi`
+                : (root.cliphistBinary.includes("cliphist")
+                    ? `printf '%s\\n' '${StringUtils.shellSingleQuoteEscape(entry)}' | ${root.cliphistBinary} decode | wl-copy`
+                    : `${root.cliphistBinary} decode ${entry.split("\t")[0]} | wl-copy`);
+            return `${copyCmd} && sleep ${root.pasteDelay} && ${root.pressPasteCommand}`;
+        });
         // Act
         Quickshell.execDetached(["bash", "-c", pasteCommands.join(` && sleep ${root.pasteDelay} && `)]);
     }
@@ -195,34 +285,46 @@ Singleton {
     }
 
     function wipe() {
-        const pinnedList = entries.filter(e => isPinned(e));
+        const pinned = entries.filter(e => isPinned(e));
         // Immediately update in-memory entries to only pinned items
-        root.entries = pinnedList;
+        root.entries = pinned;
 
-        if (pinnedList.length === 0) {
-            // No pinned entries — just wipe everything
+        if (pinned.length === 0) {
+            root._syncPinsAfterWipe = 0;
             Quickshell.execDetached(["bash", "-c", `${root.cliphistBinary} wipe`]);
+            delayedUpdateTimer.restart();
         } else {
             // Decode pinned entries to temp files FIRST (before wipe destroys the DB),
-            // then wipe, then wl-copy each saved file so cliphist re-indexes them.
-            const tmpBase = `/tmp/qs-cliphist-pin-$$`;
-            const saveCmds = pinnedList.map((e, i) =>
+            // then wipe, then restore directly via `cliphist store` (no wl-copy race).
+            const tmpBase = `/tmp/qs-cliphist-pin-${Date.now()}`;
+            const saveCmds = pinned.map((e, i) =>
                 `printf '%s\\n' '${StringUtils.shellSingleQuoteEscape(e)}' | ${root.cliphistBinary} decode > '${tmpBase}-${i}'`
             );
-            // Re-copy in reverse so the first pinned item ends up newest (top of list)
-            const restoreCmds = pinnedList.map((e, i) =>
-                `wl-copy < '${tmpBase}-${i}' && sleep 0.08`
+            // Re-store in reverse so the first pinned item ends up newest (top of list)
+            const restoreCmds = pinned.map((e, i) =>
+                `${root.cliphistBinary} store < '${tmpBase}-${i}'`
             ).reverse();
             const fullCmd = [
                 ...saveCmds,
                 `${root.cliphistBinary} wipe`,
-                `sleep 0.2`,
                 ...restoreCmds,
                 `rm -f '${tmpBase}-'*`
             ].join(" && ");
-            Quickshell.execDetached(["bash", "-c", fullCmd]);
+            root._syncPinsAfterWipe = pinned.length;
+            wipeProc.command = ["bash", "-c", fullCmd];
+            wipeProc.running = true;
         }
-        delayedUpdateTimer.restart();
+    }
+
+    Process {
+        id: wipeProc
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                console.error("[Cliphist] Wipe/restore exited with code", exitCode);
+                root._syncPinsAfterWipe = 0;
+            }
+            root.refresh();
+        }
     }
 
     Connections {
@@ -255,7 +357,27 @@ Singleton {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0) {
-                root.entries = readProc.buffer
+                root.entries = readProc.buffer.filter(line => {
+                    if (!line) return false;
+                    if (entryIsBinaryImage(line)) return true;
+                    const clean = line.replace(/^\d+\t/, "");
+                    // Filter out stray binary control chars or browser <meta><img...> HTML blobs
+                    if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(clean)) return false;
+                    if (clean.startsWith('<meta http-equiv="content-type"') && clean.includes('<img ')) return false;
+                    if (/^data:image\/[a-zA-Z0-9+.-]+;base64,/i.test(clean)) return false;
+                    return true;
+                });
+                if (root._syncPinsAfterWipe > 0) {
+                    const count = root._syncPinsAfterWipe;
+                    root._syncPinsAfterWipe = 0;
+                    const restored = root.entries.slice(0, count);
+                    root.pinnedList = restored;
+                    root.rebuildPinnedMap();
+                    if (Persistent.ready && Persistent.states) {
+                        Persistent.states.pinnedClipboard = restored;
+                    }
+                    pinnedFileView.setText(JSON.stringify(restored));
+                }
             } else {
                 console.error("[Cliphist] Failed to refresh with code", exitCode, "and status", exitStatus)
             }

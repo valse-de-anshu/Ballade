@@ -147,7 +147,13 @@ Item {
 
                 text: root.searchQuery
                 onTextChanged: root.searchQuery = text
+                onAccepted: {
+                    if (root.filteredList.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.filteredList.length) {
+                        root.requestCopyAndClose(root.filteredList[root.selectedIndex]);
+                    }
+                }
 
+                Keys.priority: Keys.BeforeItem
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Down) {
                         root.selectNext();
@@ -350,12 +356,9 @@ Item {
                     root.selectedIndex = index;
                     root.deleteCurrent();
                 }
-
-                onCopyRequested: {
-                    root.requestCopyAndClose(modelData);
-                }
             }
 
+            Keys.priority: Keys.BeforeItem
             Keys.onPressed: event => {
                 if (event.key === Qt.Key_Down) {
                     root.selectNext();
